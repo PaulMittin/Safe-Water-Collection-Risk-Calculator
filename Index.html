@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123b50">
+<title>Safe Water Collection Risk Calculator</title>
+<style>
+:root{--ink:#173042;--muted:#607481;--line:#dbe5e9;--surface:#fff;--bg:#f3f7f8;--teal:#126477;--navy:#123b50;--soft:#eaf2f4;--green:#24784f;--amber:#a87512;--orange:#c65b24;--red:#b52f36;--shadow:0 12px 32px rgba(18,59,80,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(125deg,#123b50,#126477);color:#fff;padding:30px 20px 28px}
+.header-inner,main{max-width:1050px;margin:auto}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.75rem;font-weight:750;opacity:.8}
+h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.12;margin:8px 0}.subtitle{max-width:720px;color:#e0edf0;margin:10px 0 0}
+main{padding:22px 16px 48px}.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:18px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+.card h2{font-size:1.1rem;margin:0 0 5px}.intro{color:var(--muted);font-size:.9rem;margin:0 0 17px}
+.question{padding:13px 0;border-top:1px solid var(--line)}.question:first-of-type{border-top:0}
+label{display:block;font-weight:650;margin-bottom:7px}.number{display:inline-grid;place-items:center;background:var(--soft);color:var(--teal);width:25px;height:25px;border-radius:8px;font-size:.8rem;margin-right:7px}
+select{width:100%;border:1px solid #cbd9df;border-radius:9px;padding:11px 12px;background:#fff;color:var(--ink);font:inherit;min-height:44px}
+select:focus,input:focus,button:focus{outline:3px solid #9bd3dc;outline-offset:2px}
+.vuln-list{display:grid;gap:10px}.toggle{display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-weight:550;margin:0}
+.toggle input{width:18px;height:18px;accent-color:var(--teal)}
+.result-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.tier{font-weight:750;padding:5px 11px;border-radius:999px;background:#e7f3eb;color:var(--green);font-size:.82rem}
+.scoreline{display:flex;align-items:baseline;gap:6px;margin:16px 0 8px}.score{font-size:3.3rem;line-height:1;font-weight:800;letter-spacing:-.06em}.outof{color:var(--muted);font-weight:650}
+.track{height:12px;border-radius:20px;background:#e9eff1;overflow:hidden}.fill{height:100%;width:0;background:var(--green);transition:width .2s ease}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.75rem;margin-top:7px}
+.metric{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.metric:last-child{border-bottom:0}
+.metric strong{font-variant-numeric:tabular-nums}.domainbar{height:7px;background:#edf1f2;border-radius:10px;margin-top:7px;overflow:hidden}.domainbar span{display:block;height:100%;background:var(--teal)}
+.action{border:1px solid var(--line);border-radius:11px;padding:12px;margin-top:10px}.action-head{font-weight:750;margin-bottom:5px}.priority{display:inline-block;font-size:.72rem;font-weight:750;color:var(--teal);background:var(--soft);padding:3px 8px;border-radius:99px;margin-right:6px}
+.buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer}
+.primary{background:var(--teal);color:white}.secondary{background:#edf3f5;color:var(--navy);border:1px solid var(--line)}
+.disclaimer{font-size:.82rem;color:var(--muted);background:#f6f8f9;padding:12px;border-radius:10px;margin-top:16px}
+footer{text-align:center;color:var(--muted);font-size:.78rem;padding:0 15px 30px}
+.small{font-size:.82rem;color:var(--muted)}.hidden{display:none}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.result-column{order:-1}header{padding:25px 17px}}
+@media print{body{background:#fff}.no-print,header .subtitle{display:none!important}.layout{display:block}.card{box-shadow:none;break-inside:avoid}.result-column{display:block}main{padding:0}.card{border:1px solid #bbb}}
+</style>
+</head>
+<body>
+<header><div class="header-inner"><div class="eyebrow">Research screening tool</div><h1>Safe Water Collection<br>Risk Calculator</h1><p class="subtitle">Assess potential health, physical, environmental and personal safety risks associated with collecting water. Complete the assessment to see the score, risk profile and priority actions.</p></div></header>
+<main>
+<div class="layout">
+<section class="form-column">
+<div class="card">
+<h2>1. Collection conditions</h2><p class="intro">Answer all nine questions based on the usual water collection situation.</p>
+<div id="questions"></div>
+</div>
+<div class="card">
+<h2>2. Vulnerability factors</h2><p class="intro">Select every condition that applies. These factors increase the calculated risk.</p>
+<div id="vulnerabilities" class="vuln-list"></div>
+<div class="buttons no-print"><button class="secondary" id="reset">↺ Reset to illustration</button><button class="primary" id="print">Print assessment</button></div>
+<p class="small">This calculator runs locally in your browser. It does not create an account, save assessment history, or send answers over the internet.</p>
+</div>
+</section>
+<aside class="result-column">
+<div class="card" aria-live="polite">
+<div class="result-top"><h2>3. Overall risk assessment</h2><span class="tier" id="tier">High</span></div>
+<div class="scoreline"><span class="score" id="score">0</span><span class="outof">/ 100</span></div>
+<div class="track"><div class="fill" id="scoreFill"></div></div>
+<div class="scale"><span>0 · Lowest risk</span><span>100 · Highest risk</span></div>
+<div class="metric"><span>Risk classification</span><strong id="classification">—</strong></div>
+<div class="metric"><span>Vulnerability multiplier</span><strong id="multiplier">1.000×</strong></div>
+</div>
+<div class="card">
+<h2>4. Six-domain risk breakdown</h2><p class="intro">Each domain is scored from 1 (lowest) to 5 (highest).</p>
+<div id="domains"></div>
+</div>
+<div class="card">
+<h2>5. Top three priority actions</h2><p class="intro">Ranked using the model's weighted domain contribution.</p>
+<div id="actions"></div>
+</div>
+<div class="card">
+<h2>Interpretation and limitations</h2>
+<p class="small">Risk tiers: Low (0–30), Moderate (over 30–50), High (over 50–75), Critical (over 75–100).</p>
+<div class="disclaimer" id="disclaimer"></div>
+<p class="small">Model version: <span id="version"></span>. The score is a screening estimate for awareness and planning, not a medical diagnosis.</p>
+</div>
+</aside>
+</div>
+</main>
+<footer>Safe Water Collection Risk Model · Offline browser calculator</footer>
+<script id="risk-model" type="application/json">{"meta": {"name": "Safe Water Collection Risk Model", "version": "1.0.0", "formula": "score = ((Σ weight × domainScore − 1) / 4 × 100) × min(Π vulnerabilityFactors, multiplierCap), clamped to 0–100", "domainScore": "clamp(max(base effects) + sum(add effects), 1, 5); base defaults to 1", "disclaimer": "Screening estimate for awareness and planning. Not a medical diagnosis.", "sdgs": [6, 3, 5, 4, 13]}, "domains": [{"id": "biological", "label": "Waterborne disease", "weight": 0.25, "action": "Boil, chlorinate or filter water before drinking, and keep it in a covered container."}, {"id": "ergonomic", "label": "Load and posture", "weight": 0.2, "action": "Use a wheeled carrier or smaller containers, and share carrying across the household."}, {"id": "vector", "label": "Vectors and wildlife", "weight": 0.1, "action": "Collect from a protected point, avoid reeds and still water, and wear footwear."}, {"id": "injury", "label": "Falls and drowning", "weight": 0.1, "action": "Use a stable platform or handpump instead of wading, especially in rainy season."}, {"id": "safety", "label": "Personal safety", "weight": 0.15, "action": "Collect in daylight and in groups, and support community lighting and safer routes."}, {"id": "socio", "label": "Time and opportunity", "weight": 0.2, "action": "Advocate for a water point within 15 minutes of home to free time for school, income and rest."}], "inputs": [{"id": "source", "label": "Water source", "type": "select", "default": "open", "options": [{"value": "protected", "label": "Protected (borehole, standpipe, spring box)", "effects": []}, {"value": "well", "label": "Unprotected well", "effects": [{"domain": "biological", "base": 3}, {"domain": "vector", "base": 2}, {"domain": "injury", "base": 3}]}, {"value": "open", "label": "Open water (pond, stream, river)", "effects": [{"domain": "biological", "base": 5}, {"domain": "vector", "base": 4}, {"domain": "injury", "base": 4}]}]}, {"id": "minutes", "label": "Round-trip collection time", "type": "select", "default": "m30", "options": [{"value": "m15", "label": "Under 15 min", "effects": []}, {"value": "m30", "label": "15–30 min", "effects": [{"domain": "socio", "base": 2}]}, {"value": "m60", "label": "30–60 min", "effects": [{"domain": "socio", "base": 3}, {"domain": "safety", "add": 1}]}, {"value": "m120", "label": "1–2 hours", "effects": [{"domain": "socio", "base": 4}, {"domain": "safety", "add": 1}]}, {"value": "m121", "label": "Over 2 hours", "effects": [{"domain": "socio", "base": 5}, {"domain": "safety", "add": 1}]}]}, {"id": "load", "label": "Load per trip", "type": "select", "default": "l20", "options": [{"value": "l10", "label": "Up to 10 L", "effects": []}, {"value": "l15", "label": "11–15 L", "effects": [{"domain": "ergonomic", "base": 2}]}, {"value": "l20", "label": "16–20 L", "effects": [{"domain": "ergonomic", "base": 3}]}, {"value": "l25", "label": "21–25 L", "effects": [{"domain": "ergonomic", "base": 4}]}, {"value": "l26", "label": "Over 25 L", "effects": [{"domain": "ergonomic", "base": 5}]}]}, {"id": "carry", "label": "How it is carried", "type": "select", "default": "head", "options": [{"value": "head", "label": "On head or back", "effects": []}, {"value": "hand", "label": "By hand", "effects": []}, {"value": "wheeled", "label": "Wheeled carrier", "effects": [{"domain": "ergonomic", "add": -1}]}]}, {"id": "timeOfDay", "label": "Usual time of collection", "type": "select", "default": "day", "options": [{"value": "day", "label": "Daytime", "effects": []}, {"value": "dusk", "label": "Dawn or dusk", "effects": [{"domain": "safety", "base": 3}]}, {"value": "night", "label": "Night", "effects": [{"domain": "safety", "base": 5}]}]}, {"id": "company", "label": "Who goes along", "type": "select", "default": "alone", "options": [{"value": "alone", "label": "Alone", "effects": []}, {"value": "group", "label": "In a group", "effects": [{"domain": "safety", "add": -1}]}]}, {"id": "treatment", "label": "Treatment at home", "type": "select", "default": "none", "options": [{"value": "none", "label": "None", "effects": []}, {"value": "partial", "label": "Settling or cloth filter", "effects": [{"domain": "biological", "add": -0.5}]}, {"value": "full", "label": "Boil, chlorinate or filter", "effects": [{"domain": "biological", "add": -1.5}]}]}, {"id": "storage", "label": "Storage container", "type": "select", "default": "covered", "options": [{"value": "open", "label": "Uncovered", "effects": []}, {"value": "covered", "label": "Lidded or covered", "effects": [{"domain": "biological", "add": -0.5}]}]}, {"id": "season", "label": "Season", "type": "select", "default": "dry", "options": [{"value": "dry", "label": "Dry season", "effects": []}, {"value": "rainy", "label": "Rainy or flood season", "effects": [{"domain": "vector", "add": 1}, {"domain": "injury", "add": 1}, {"domain": "biological", "add": 0.5}]}]}], "vulnerability": [{"id": "pregnant", "label": "Pregnant", "factor": 1.2}, {"id": "girl", "label": "Collector is under 18", "factor": 1.15}, {"id": "wound", "label": "Open wounds or current illness", "factor": 1.1}], "multiplierCap": 1.5, "tiers": [{"id": "low", "label": "Low", "max": 30, "color": "#1F7A4D"}, {"id": "moderate", "label": "Moderate", "max": 50, "color": "#9A6B00"}, {"id": "high", "label": "High", "max": 75, "color": "#C2550F"}, {"id": "critical", "label": "Critical", "max": 101, "color": "#B3261E"}], "recommendations": {"topN": 3, "rankBy": "weight × (domainScore − 1)", "minDomainScore": 1.5}}</script>
+<script>
+"use strict";
+const MODEL = JSON.parse(document.getElementById("risk-model").textContent);
+const $ = id => document.getElementById(id);
+const defaults = Object.fromEntries(MODEL.inputs.map(x => [x.id,x.default]));
+const vulnerabilityDefaults = Object.fromEntries(MODEL.vulnerability.map(x => [x.id,false]));
+let answers = {...defaults};
+let vulnerabilities = {...vulnerabilityDefaults};
+
+function buildForm(){
+  const q=$("questions");
+  MODEL.inputs.forEach((input,index)=>{
+    const wrap=document.createElement("div"); wrap.className="question";
+    const label=document.createElement("label"); label.htmlFor="q-"+input.id;
+    label.innerHTML=`<span class="number">${index+1}</span>${escapeHTML(input.label)}`;
+    const select=document.createElement("select"); select.id="q-"+input.id;
+    input.options.forEach(option=>{
+      const opt=document.createElement("option"); opt.value=option.value; opt.textContent=option.label;
+      select.appendChild(opt);
+    });
+    select.value=input.default;
+    select.addEventListener("change",()=>{answers[input.id]=select.value;calculate();});
+    wrap.append(label,select); q.appendChild(wrap);
+  });
+  const v=$("vulnerabilities");
+  MODEL.vulnerability.forEach(item=>{
+    const label=document.createElement("label"); label.className="toggle";
+    const check=document.createElement("input"); check.type="checkbox"; check.id="v-"+item.id;
+    check.checked=false;
+    check.addEventListener("change",()=>{vulnerabilities[item.id]=check.checked;calculate();});
+    const text=document.createElement("span"); text.textContent=item.label;
+    label.append(check,text); v.appendChild(label);
+  });
+}
+function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function getDomainScores(){
+  return MODEL.domains.map(domain=>{
+    let base=1, add=0;
+    MODEL.inputs.forEach(input=>{
+      const selected=input.options.find(o=>o.value===answers[input.id]);
+      (selected?.effects||[]).filter(e=>e.domain===domain.id).forEach(effect=>{
+        if(Object.prototype.hasOwnProperty.call(effect,"base")) base=Math.max(base,effect.base);
+        if(Object.prototype.hasOwnProperty.call(effect,"add")) add+=effect.add;
+      });
+    });
+    const score=Math.min(5,Math.max(1,base+add));
+    return {...domain,score,contribution:domain.weight*(score-1)};
+  });
+}
+function calculate(){
+  const domainScores=getDomainScores();
+  const weighted=domainScores.reduce((sum,d)=>sum+d.weight*d.score,0);
+  const rawMultiplier=MODEL.vulnerability.reduce((product,item)=>product*(vulnerabilities[item.id]?item.factor:1),1);
+  const multiplier=Math.min(rawMultiplier,MODEL.multiplierCap);
+  const score=Math.min(100,Math.max(0,((weighted-1)/4*100)*multiplier));
+  const tier=MODEL.tiers.find(t=>score<=t.max) || MODEL.tiers[MODEL.tiers.length-1];
+  $("score").textContent=Math.round(score);
+  $("tier").textContent=tier.label;
+  $("tier").style.color=tier.color;
+  $("tier").style.background=tier.color+"18";
+  $("classification").textContent=tier.label;
+  $("multiplier").textContent=multiplier.toFixed(3)+"×";
+  $("scoreFill").style.width=score+"%";
+  $("scoreFill").style.background=tier.color;
+  renderDomains(domainScores);
+  renderActions(domainScores);
+}
+function renderDomains(items){
+  $("domains").replaceChildren();
+  items.forEach(d=>{
+    const row=document.createElement("div"); row.className="metric";
+    const left=document.createElement("div"); left.style.flex="1";
+    const name=document.createElement("div"); name.textContent=d.label;
+    const bar=document.createElement("div"); bar.className="domainbar";
+    const fill=document.createElement("span"); fill.style.width=(d.score/5*100)+"%";
+    bar.appendChild(fill); left.append(name,bar);
+    const value=document.createElement("strong"); value.textContent=d.score.toFixed(1)+"/5";
+    row.append(left,value); $("domains").appendChild(row);
+  });
+}
+function renderActions(items){
+  const eligible=items.filter(d=>d.score>=MODEL.recommendations.minDomainScore)
+    .sort((a,b)=>(b.weight*(b.score-1))-(a.weight*(a.score-1)));
+  const root=$("actions"); root.replaceChildren();
+  eligible.slice(0,MODEL.recommendations.topN).forEach((d,index)=>{
+    const box=document.createElement("div"); box.className="action";
+    const head=document.createElement("div"); head.className="action-head";
+    const priority=document.createElement("span"); priority.className="priority"; priority.textContent="Priority "+(index+1);
+    head.append(priority,document.createTextNode(d.label));
+    const body=document.createElement("div"); body.textContent=d.action;
+    box.append(head,body); root.appendChild(box);
+  });
+  if(!eligible.length){const p=document.createElement("p");p.className="small";p.textContent="No domain has reached the recommendation threshold of "+MODEL.recommendations.minDomainScore+".";
+    root.appendChild(p);}
+}
+function reset(){
+  answers={...defaults}; vulnerabilities={...vulnerabilityDefaults};
+  MODEL.inputs.forEach(input=>{$("q-"+input.id).value=input.default;});
+  MODEL.vulnerability.forEach(item=>{$("v-"+item.id).checked=false;});
+  calculate();
+}
+$("reset").addEventListener("click",reset);
+$("print").addEventListener("click",()=>window.print());
+$("disclaimer").textContent=MODEL.meta.disclaimer;
+$("version").textContent=MODEL.meta.version;
+buildForm(); calculate();
+</script>
+</body>
+</html>
